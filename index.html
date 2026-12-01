@@ -113,6 +113,30 @@ footer.foot p{font-size:.9rem;color:var(--mut)}
 .dg-task{font-family:var(--f-disp);font-size:clamp(1.4rem,6vw,2rem);margin:16px 0 0;line-height:1.2}
 .prog{height:8px;background:var(--surf2);border-radius:99px;overflow:hidden;margin-top:10px}
 .prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .5s linear}
+/* Ankre */
+.anl{list-style:none;margin:8px 0 0;padding:0;display:grid}
+.an{border-top:1px solid var(--line)}
+.an:first-child{border-top:0}
+.an-row{display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:10px 0}
+.an-st{flex:none;width:24px;height:24px;margin-top:2px;border-radius:6px;border:2px solid var(--ctl);display:grid;place-items:center;font-weight:700;font-size:.9rem;line-height:1}
+.an.on .an-st{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.an b{font-weight:700;display:block}
+.an small,.chk small{display:block;font-size:.9rem;color:var(--mut)}
+.an-fs{border:0;margin:0;padding:10px 0 0;min-width:0}
+.an-fs legend{padding:0}
+.an-meals{display:flex;flex-wrap:wrap;gap:0 22px}
+.clean{margin:0;padding-left:1.1em;display:grid;gap:6px;font-size:.95rem}
+.field textarea{min-height:88px;padding:10px 12px;background:var(--bg);color:var(--fg);border:1px solid var(--ctl);border-radius:10px;font:inherit;font-size:16px;width:100%;resize:vertical}
+.field input[type="date"]{font-family:var(--f-mono)}
+/* Uke */
+.wkd{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.wkd li{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:6px 12px;border-radius:10px;background:var(--surf2)}
+.wkd li[aria-current]{outline:2px solid var(--fg);outline-offset:-2px}
+.wkd-d{font-family:var(--f-mono);font-size:.85rem;font-variant-numeric:tabular-nums}
+.wkd-c{display:flex;align-items:center;gap:8px}
+.wkd-c i{width:12px;height:12px;border-radius:50%;background:var(--m);flex:none}
+.wkd-a{font-family:var(--f-mono);font-size:.85rem;color:var(--mut);text-align:right}
+.rep{margin:12px 0 0;padding:14px;border-radius:12px;background:var(--surf2);font-family:var(--f-mono);font-size:.85rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:60dvh;overflow:auto}
 .focuspage{min-height:60dvh;display:flex;flex-direction:column;justify-content:center}
 
 @media (prefers-reduced-motion:reduce){
@@ -134,6 +158,7 @@ footer.foot p{font-size:.9rem;color:var(--mut)}
 <nav class="bar" role="navigation" aria-label="Hovedmeny">
   <div class="in">
     <button type="button" data-act="view" data-v="dag">I dag</button>
+    <button type="button" data-act="view" data-v="uke">Uke</button>
     <button type="button" data-act="view" data-v="data">Data</button>
   </div>
 </nav>
@@ -167,15 +192,37 @@ var COL={
 };
 var AMB={full:'Full dag',halv:'Halv dag',anker:'Bare ett anker'};
 var RT=[['med','Medisin, med B12'],['up','Opp kl. 08'],['out','Ute i frisk luft'],['str','Strekk']];
+/* Faser over uker: hver fase legger til ankre. Ankre fra senere faser kan krysses av før de gjelder. */
+var PHASES=[null,
+  {n:'Stabilisere',w:'uke 1–4',txt:'Grunnmuren først: medisin, søvnrytme og mat.',an:['morn','meal']},
+  {n:'Bygge',w:'uke 5–8',txt:'Bevegelse og pust legges til.',an:['morn','meal','move','breath']},
+  {n:'Utvide',w:'uke 9–12',txt:'Grensesetting legges til.',an:['morn','meal','move','breath','bound']},
+  {n:'Vedlikehold',w:'fra uke 13',txt:'Alle ankrene gjelder. Hold det som virker.',an:['morn','meal','move','breath','bound']}];
+var ANCH={morn:{n:'Morgenrutinen',sub:'Alle fire punktene i morgenrutinen'},
+  meal:{n:'Måltider',sub:'Frokost, lunsj og middag'},
+  move:{n:'Bevegelse',sub:'Dagens økt eller en gåtur'},
+  breath:{n:'Pust',sub:'Én pusteøvelse, for eksempel Vagus-pust eller tre fysiologiske sukk'},
+  bound:{n:'Grensesetting',sub:'Kjente etter før jeg sa ja, eller sa nei'}};
+var ANKEYS=['morn','meal','move','breath','bound'];
+var MEALS=[['m1','Frokost'],['m2','Lunsj'],['m3','Middag']];
+var WD=['man','tir','ons','tor','fre','lør','søn'];
 var WARMSTEPS=[[0,'Tre fysiologiske sukk: to korte innpust gjennom nesen, ett langt utpust gjennom munnen.'],[30,'Se rolig fra side til side uten å snu hodet.'],[60,'Se deg rundt i rommet og legg merke til tre ting.'],[90,'Pust rolig: inn på 4, ut på 6, til tiden er ute.']];
 
 /* ---------- Tilstand og lagring ---------- */
 var S={view:'dag',dgEdit:false};
 var D=load();
-function blank(){return {v:1,days:{},fb:null};}
+function blank(){return fill({});}
+/* Versjon 1-data leses som før; versjon 2 legger til startdato, valgt fase og uker. */
+function fill(o){
+  if(!o.days||typeof o.days!=='object')o.days={};if(!('fb' in o))o.fb=null;
+  if(!o.weeks||typeof o.weeks!=='object')o.weeks={};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(o.start||''))o.start=monday(today());
+  if(!(o.phaseOvr>=1&&o.phaseOvr<=4))o.phaseOvr=null;
+  o.v=2;return o;
+}
 function load(){
   try{var raw=localStorage.getItem(KEY);if(!raw)return blank();var o=JSON.parse(raw);
-    if(!o||typeof o!=='object')return blank();if(!o.days||typeof o.days!=='object')o.days={};if(!('fb' in o))o.fb=null;o.v=1;return o;}
+    if(!o||typeof o!=='object')return blank();return fill(o);}
   catch(e){return blank();}
 }
 var saveT=null;
@@ -188,6 +235,14 @@ function addDays(ds,n){var p=ds.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]+n);ret
 function fmt(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),s=sec%60;return ('0'+m).slice(-2)+':'+('0'+s).slice(-2);}
 function live(t){var l=$('#live');l.textContent='';setTimeout(function(){l.textContent=t;},30);}
 function hm(min){min=((min%1440)+1440)%1440;return ('0'+Math.floor(min/60)).slice(-2)+':'+('0'+(min%60)).slice(-2);}
+function dObj(ds){var p=ds.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+function monday(ds){return addDays(ds,-((dObj(ds).getDay()+6)%7));}
+function isoWeek(ds){var d=dObj(ds);d.setDate(d.getDate()+3-((d.getDay()+6)%7));var y=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-y)/864e5-3+((y.getDay()+6)%7))/7);}
+function shortDate(ds){var p=ds.split('-');return (+p[2])+'.'+(+p[1])+'.';}
+/* Programuke fra startdato (uke 1 er uka startdatoen ligger i). */
+function progWeek(ds){var a=dObj(monday(D.start)),b=dObj(monday(ds||today()));return Math.floor(Math.round((b-a)/864e5)/7)+1;}
+function autoPhase(ds){var w=progWeek(ds);return w<=4?1:w<=8?2:w<=12?3:4;}
+function phaseOf(ds){return D.phaseOvr||autoPhase(ds);}
 function metaLine(){try{return new Date().toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long'});}catch(e){return today();}}
 
 /* ---------- Lyd, vibrasjon og skjerm på ---------- */
@@ -203,8 +258,13 @@ function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('scree
 function letSleep(){try{if(wl){wl.release();wl=null;}}catch(e){}}
 
 /* ---------- Dagen ---------- */
-function dayPeek(){var r=D.days[today()]||{};return {e:r.e,s:r.s,f:r.f,ok:r.ok,tr:r.tr,amb:r.amb,blk:r.blk,len:r.len,bed:r.bed||0,task:r.task,rt:r.rt||{},ovr:r.ovr||{},done:r.done||0};}
-function dayRec(){var k=today();if(!D.days[k])D.days[k]={rt:{},ovr:{},done:0};var r=D.days[k];r.rt=r.rt||{};r.ovr=r.ovr||{};r.done=r.done||0;return r;}
+function dayPeek(){var r=D.days[today()]||{};return {e:r.e,s:r.s,f:r.f,ok:r.ok,tr:r.tr,amb:r.amb,blk:r.blk,len:r.len,bed:r.bed||0,task:r.task,rt:r.rt||{},ovr:r.ovr||{},done:r.done||0,an:r.an||{},bnote:r.bnote||''};}
+function dayRec(){var k=today();if(!D.days[k])D.days[k]={rt:{},ovr:{},done:0,an:{}};var r=D.days[k];r.rt=r.rt||{};r.ovr=r.ovr||{};r.done=r.done||0;r.an=r.an||{};return r;}
+/* Et anker er holdt når alt i det er krysset av. */
+function held(r,k){var rt=r.rt||{},an=r.an||{};
+  if(k==='morn')return RT.every(function(x){return !!rt[x[0]];});
+  if(k==='meal')return MEALS.every(function(x){return !!an[x[0]];});
+  return !!an[k];}
 /* Det laveste tallet bestemmer: rød hvis ett tall er lavt, grønn bare hvis alle er gode, ellers gul. */
 function dayCol(d){
   if(d.e==null||d.s==null||!d.f)return null;
@@ -214,7 +274,9 @@ function dayCol(d){
 }
 function planToday(){return WEEK[(new Date().getDay()+6)%7];}
 function sugTrain(c){var p=planToday();if(c==='g')return p;if(c==='r')return 'F';return (p==='A'||p==='B')?'Q':p;}
-function eff(d,c){var s=COL[c];return {tr:d.ovr.tr?d.tr:sugTrain(c),amb:d.ovr.amb?d.amb:s.amb,blk:d.ovr.blk?d.blk:s.blk,len:d.ovr.len?d.len:s.len,bed:d.bed||0};}
+/* I fase 1 bygges fokus opp gradvis: grønn dag gir 2 × 25 min i stedet for 3 × 30. */
+function base(c){var s=COL[c],o={};for(var k in s)o[k]=s[k];if(c==='g'&&phaseOf(today())===1){o.blk=2;o.len=25;}return o;}
+function eff(d,c){var s=base(c);return {tr:d.ovr.tr?d.tr:sugTrain(c),amb:d.ovr.amb?d.amb:s.amb,blk:d.ovr.blk?d.blk:s.blk,len:d.ovr.len?d.len:s.len,bed:d.bed||0};}
 function trName(k){return SESS[k]?SESS[k].n:k;}
 function trSub(k,c){if(k==='F'&&c==='r')return 'Pust, nakke og knip · 11 min. Eller en rolig gåtur.';if(k==='K'&&c!=='g')return 'Rolig, under 140 bpm';return SESS[k]?SESS[k].sub:'';}
 function isOvr(r){var v=r.ovr||{};return !!(v.tr||v.amb||v.blk||v.len||r.bed);}
@@ -275,6 +337,38 @@ function eveCard(d,e){
    '<button type="button" class="btn" data-act="dgbed" data-v="0"'+pressed(off===0)+'>Som vanlig</button>'+
    '<button type="button" class="btn" data-act="dgbed" data-v="30"'+pressed(off===30)+'>30 min senere</button></div></div>';
 }
+function phaseKick(){var p=phaseOf(today()),w=progWeek();return 'Fase '+p+' · '+PHASES[p].n+(w>=1&&p<4?' · uke '+w+' av 12':'')+(D.phaseOvr?' · valgt selv':'');}
+function anchorItem(d,k){
+  var a=ANCH[k],ok=held(d,k),h='<li class="an'+(ok?' on':'')+'">';
+  if(k==='morn'){var n=RT.filter(function(x){return d.rt[x[0]];}).length;
+    return h+'<div class="an-row"><span class="an-st" aria-hidden="true">'+(ok?'✓':'')+'</span><span><b>'+a.n+'</b><small>'+n+' av 4 krysset av i morgenrutinen'+(ok?'. Holdt.':'')+'</small></span></div></li>';}
+  if(k==='meal'){
+    h+='<fieldset class="an-fs"><legend><b>'+a.n+'</b>'+(ok?'<span class="sr">, holdt</span>':'')+'</legend><div class="an-meals">';
+    MEALS.forEach(function(x){h+='<label class="chk" for="an-'+x[0]+'"><input id="an-'+x[0]+'" type="checkbox" data-an="'+x[0]+'"'+(d.an[x[0]]?' checked':'')+'><span>'+x[1]+'</span></label>';});
+    return h+'</div></fieldset></li>';}
+  h+='<label class="chk" for="an-'+k+'"><input id="an-'+k+'" type="checkbox" data-an="'+k+'"'+(d.an[k]?' checked':'')+'><span><b>'+a.n+'</b><small>'+a.sub+'</small></span></label>';
+  if(k==='bound'&&d.an.bound)h+='<div class="field" style="margin:0 0 8px 36px"><label for="an-bnote">Hva satte du grense for? (valgfritt)</label><input id="an-bnote" data-dag="bnote" type="text" maxlength="80" autocomplete="off" value="'+esc(d.bnote)+'"></div>';
+  return h+'</li>';
+}
+function anchorsCard(d,c){
+  var p=phaseOf(today()),act=PHASES[p].an,rest=ANKEYS.filter(function(k){return act.indexOf(k)<0;}),n=act.filter(function(k){return held(d,k);}).length;
+  var h='<div class="card sec" id="ankre"><div class="kick">'+phaseKick()+'</div><h3 style="margin-top:4px">Dagens ankre</h3>';
+  if(c==='r')h+='<p class="note" style="margin-top:4px">Rød dag: bare ett anker. Medisinen er nok. Resten er frivillig og teller ikke i dag.</p>';
+  else h+='<p class="note" style="margin-top:4px"><span class="stat">'+n+' av '+act.length+'</span> ankre holdt. '+PHASES[p].txt+'</p>';
+  h+='<ul class="anl">'+act.map(function(k){return anchorItem(d,k);}).join('')+'</ul>';
+  /* Ankre fra senere faser, gruppert etter fasen de kommer i */
+  var seen=act.slice();
+  for(var i=p+1;i<PHASES.length;i++){var nw=PHASES[i].an.filter(function(k){return seen.indexOf(k)<0;});if(!nw.length)continue;seen=seen.concat(nw);
+    h+='<p class="dg-lbl" style="margin-top:14px">Kommer i fase '+i+', kan krysses av allerede</p><ul class="anl">'+nw.map(function(k){return anchorItem(d,k);}).join('')+'</ul>';}
+  return h+'</div>';
+}
+/* Ukesinnsjekken vises i «I dag» på søndag, og på mandag hvis forrige uke ikke er sjekket inn. */
+function weekNudge(){
+  var t=today(),dow=(dObj(t).getDay()+6)%7,wk=dow===6?monday(t):dow===0?addDays(monday(t),-7):null;
+  if(!wk||(D.weeks[wk]&&D.weeks[wk].done))return '';
+  return '<div class="card sec"><div class="kick">Uke '+isoWeek(wk)+'</div><h3 style="margin-top:4px">Ukesinnsjekk</h3><p class="note" style="margin-top:4px">Tre korte spørsmål om uka, og en oppsummering du kan sende til helseveilederen.</p>'+
+   '<div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-act="gowk" data-v="'+wk+'">Gå til ukesinnsjekken</button></div></div>';
+}
 function statLine(){
   var st=ovrStats();if(!st.n)return '';
   var t='Siste 28 dager: du har overstyrt forslagene '+st.o+' av '+st.n+' '+(st.n===1?'dag':'dager')+'.';
@@ -289,12 +383,12 @@ function viewDag(){
     var s=COL[c],e=eff(d,c);
     h+='<div class="card sec dg-col" id="dagsfarge" style="--m:var('+s.v+')"><div class="hero"><div><div class="kick">Energi '+d.e+' · søvn '+d.s+' · følelse '+d.f+'</div><h3 class="dg-colname"><i aria-hidden="true"></i>'+s.n+'</h3></div>'+
      '<button type="button" class="btn" data-act="dgedit">Endre tallene</button></div><p style="margin-top:8px">'+s.txt+'</p></div>';
-    h+=routineCard(d)+trainCard(d,c,e)+ambCard(d,e)+blockCard(d,c,e)+eveCard(d,e);
+    h+=weekNudge()+routineCard(d)+trainCard(d,c,e)+ambCard(d,e)+blockCard(d,c,e)+anchorsCard(d,c)+eveCard(d,e);
     h+='<div class="card sec"><h3>Står du fast?</h3><p class="note" style="margin-top:4px">Kan ikke starte, overveldet eller i et kaninhull? Snakk med coachen i Brainwave.</p><p style="margin-top:4px"><a class="ilink" href="'+BRAINWAVE+'" target="_blank" rel="noopener">Åpne Brainwave<span class="sr"> (åpnes i ny fane)</span></a></p></div>';
     h+=statLine();
     h+='<p class="note sec">Grønn: energi minst 70, søvn minst 60 og følelse minst 6. Rød: energi under 50, søvn under 40 eller følelse 3 eller lavere. Gul: alt imellom.</p>';
   }else{
-    h+=routineCard(d)+checkCard(d)+statLine();
+    h+=weekNudge()+routineCard(d)+checkCard(d)+anchorsCard(d,c&&d.ok?c:null)+statLine();
   }
   return h+'</section>';
 }
@@ -351,14 +445,14 @@ function dagAct(a,el){
       var f0=d.e==null?$('#dg-e'):d.s==null?$('#dg-s'):$('[data-act="dgf"][data-v="5"]');if(f0)f0.focus();return;}
     /* Nye tall kan gi ny farge: et valg er bare «valgt selv» hvis det skiller seg fra det nye forslaget. */
     var nc=dayCol(d);
-    if(d.ovr.tr)d.ovr.tr=d.tr!==sugTrain(nc);if(d.ovr.amb)d.ovr.amb=d.amb!==COL[nc].amb;
-    if(d.ovr.blk)d.ovr.blk=d.blk!==COL[nc].blk;if(d.ovr.len)d.ovr.len=d.len!==COL[nc].len;
+    if(d.ovr.tr)d.ovr.tr=d.tr!==sugTrain(nc);if(d.ovr.amb)d.ovr.amb=d.amb!==base(nc).amb;
+    if(d.ovr.blk)d.ovr.blk=d.blk!==base(nc).blk;if(d.ovr.len)d.ovr.len=d.len!==base(nc).len;
     d.ok=true;S.dgEdit=false;saveNow();render();focusH('#h-d');live(COL[dayCol(d)].n);return;}
   if(a==='dgedit'){S.dgEdit=true;render();var ie=$('#dg-e');if(ie)ie.focus();return;}
   var c=dayCol(d);if(!c||!d.ok)return;
-  if(a==='dgamb'){d.amb=v;d.ovr.amb=v!==COL[c].amb;saveNow();render();live('Ambisjon: '+AMB[v]);return;}
-  if(a==='dgblk'){d.blk=+v;d.ovr.blk=+v!==COL[c].blk;saveNow();render();live(v+' fokusblokker');return;}
-  if(a==='dglen'){d.len=+v;d.ovr.len=+v!==COL[c].len;saveNow();render();live(v+' minutter per blokk');return;}
+  if(a==='dgamb'){d.amb=v;d.ovr.amb=v!==base(c).amb;saveNow();render();live('Ambisjon: '+AMB[v]);return;}
+  if(a==='dgblk'){d.blk=+v;d.ovr.blk=+v!==base(c).blk;saveNow();render();live(v+' fokusblokker');return;}
+  if(a==='dglen'){d.len=+v;d.ovr.len=+v!==base(c).len;saveNow();render();live(v+' minutter per blokk');return;}
   if(a==='dgbed'){d.bed=Math.max(-30,Math.min(30,+v));saveNow();render();live('Skjerm av '+hm(23*60+d.bed)+', i seng '+hm(24*60+d.bed));return;}
   if(a==='fbstart'){var t=$('#dg-task');if(t)d.task=String(t.value).slice(0,80);fbStart();return;}
   if(a==='fbskip'){fbFocus();live('Fokus starter nå');return;}
@@ -369,12 +463,94 @@ function dagInput(el){
   var k=el.getAttribute('data-dag'),d=dayRec();
   if(k==='e'||k==='s'){var n=parseInt(el.value,10);d[k]=(el.value!==''&&n>=0&&n<=100)?n:null;saveSoon();return;}
   if(k==='task'){d.task=String(el.value).slice(0,80);saveSoon();return;}
+  if(k==='bnote'){d.bnote=String(el.value).slice(0,80);saveSoon();return;}
 }
 function dagChange(el){
   var k=el.getAttribute('data-dag'),d=dayRec();
   if(k==='e'||k==='s'){dagInput(el);if(el.value!==''&&d[k]==null)live('Skriv et tall mellom 0 og 100');saveNow();return;}
-  if(k==='task'){dagInput(el);saveNow();return;}
+  if(k==='task'||k==='bnote'){dagInput(el);saveNow();return;}
   if(k==='tr'){var c=dayCol(d);d.tr=el.value;d.ovr.tr=el.value!==sugTrain(c);saveNow();render();live('Trening: '+trName(el.value));}
+}
+
+/* ---------- Uke: innsjekk og oppsummering til helseveilederen ---------- */
+var WQ=[['good','Hva gikk bra?'],['hard','Hva var tungt?'],['next','Hva vil jeg prøve neste uke?']];
+function wkRec(wk){if(!D.weeks[wk])D.weeks[wk]={};return D.weeks[wk];}
+function wkDays(wk){var out=[],t=today();for(var i=0;i<7;i++){var ds=addDays(wk,i);if(ds>t)break;out.push(ds);}return out;}
+function avg(a){if(!a.length)return null;var s=0;a.forEach(function(x){s+=x;});return s/a.length;}
+function nb(x,dec){return x==null?'–':(dec?x.toFixed(dec).replace('.',','):String(Math.round(x)));}
+function report(wk){
+  var ds=wkDays(wk),last=addDays(wk,6),p=phaseOf(wk),pw=progWeek(wk),w=D.weeks[wk]||{},L=[];
+  var rec=ds.map(function(k){return {k:k,r:D.days[k]||{}};}),chk=rec.filter(function(x){return x.r.ok&&dayCol(x.r);});
+  var cnt={g:0,y:0,r:0};chk.forEach(function(x){cnt[dayCol(x.r)]++;});
+  L.push('Kompass – uke '+isoWeek(wk)+' ('+shortDate(wk)+'–'+shortDate(last)+dObj(last).getFullYear()+')');
+  L.push('Fase '+p+': '+PHASES[p].n+(pw>=1&&p<4?' (uke '+pw+' av 12)':''));
+  L.push('');
+  if(!ds.length){L.push('Uka har ikke startet ennå.');return L.join('\n');}
+  L.push('Morgensjekk: '+chk.length+' av '+ds.length+' dager');
+  if(chk.length){
+    L.push('Dagsfarge: '+cnt.g+(cnt.g===1?' grønn, ':' grønne, ')+cnt.y+(cnt.y===1?' gul, ':' gule, ')+cnt.r+(cnt.r===1?' rød':' røde'));
+    var E=chk.map(function(x){return x.r.e;}),S2=chk.map(function(x){return x.r.s;}),F=chk.map(function(x){return x.r.f;});
+    L.push('Snitt: energi '+nb(avg(E))+', søvn '+nb(avg(S2))+', følelse '+nb(avg(F),1)+' av 10');
+    L.push('Spenn: energi '+Math.min.apply(0,E)+'–'+Math.max.apply(0,E)+', søvn '+Math.min.apply(0,S2)+'–'+Math.max.apply(0,S2)+', følelse '+Math.min.apply(0,F)+'–'+Math.max.apply(0,F));
+  }
+  L.push('');
+  var med=rec.filter(function(x){return x.r.rt&&x.r.rt.med;}).length;
+  L.push('Medisin med B12: '+med+' av '+ds.length+' dager');
+  var nr=rec.filter(function(x){return !(x.r.ok&&dayCol(x.r)==='r');});
+  L.push('Ankre (fase '+p+', røde dager teller ikke, '+nr.length+' '+(nr.length===1?'dag':'dager')+'):');
+  PHASES[p].an.forEach(function(k){L.push('- '+ANCH[k].n+': '+nr.filter(function(x){return held(x.r,k);}).length+' av '+nr.length);});
+  ANKEYS.filter(function(k){return PHASES[p].an.indexOf(k)<0;}).forEach(function(k){var n=rec.filter(function(x){return held(x.r,k);}).length;if(n)L.push('- '+ANCH[k].n+' (frivillig ennå): '+n+' '+(n===1?'dag':'dager'));});
+  L.push('');
+  var tr={};chk.forEach(function(x){var e=eff({ovr:x.r.ovr||{},tr:x.r.tr,amb:x.r.amb,blk:x.r.blk,len:x.r.len,bed:x.r.bed},dayCol(x.r));tr[e.tr]=(tr[e.tr]||0)+1;});
+  var trs=Object.keys(tr).map(function(k){return trName(k)+(tr[k]>1?' ×'+tr[k]:'');});
+  if(trs.length)L.push('Trening valgt: '+trs.join(', '));
+  L.push('Bevegelse gjennomført: '+rec.filter(function(x){return held(x.r,'move');}).length+' av '+ds.length+' dager');
+  var fb=0;rec.forEach(function(x){fb+=x.r.done||0;});L.push('Fokusblokker fullført: '+fb);
+  var ov=chk.filter(function(x){return isOvr(x.r);}).length;L.push('Overstyrte forslag: '+ov+' av '+chk.length+' dager');
+  var bed=rec.filter(function(x){return x.r.bed;}).length;if(bed)L.push('Kveldstid flyttet: '+bed+' '+(bed===1?'kveld':'kvelder'));
+  var bn=rec.filter(function(x){return x.r.an&&x.r.an.bound&&x.r.bnote;});
+  if(bn.length){L.push('');L.push('Grenser satt:');bn.forEach(function(x){L.push('- '+WD[(dObj(x.k).getDay()+6)%7]+': '+x.r.bnote);});}
+  if(w.score||w.good||w.hard||w.next){
+    L.push('');L.push('Ukesinnsjekk'+(w.score?' (uka: '+w.score+' av 10)':'')+':');
+    WQ.forEach(function(q){if(w[q[0]])L.push(q[1]+' '+w[q[0]].replace(/\s+/g,' ').trim());});
+  }
+  L.push('');L.push('Grensene i Kompass er et utgangspunkt, ikke medisinske råd.');
+  return L.join('\n');
+}
+function viewUke(){
+  var cur=monday(today()),wk=S.wk||cur,w=D.weeks[wk]||{},ds=wkDays(wk);
+  var h='<section aria-labelledby="h-uke"><div class="sec" style="margin-top:6px"><h2 id="h-uke" tabindex="-1" style="font-size:1.6rem">Uke '+isoWeek(wk)+'</h2>'+
+   '<p class="note" style="margin-top:6px">'+shortDate(wk)+'–'+shortDate(addDays(wk,6))+' · fase '+phaseOf(wk)+': '+PHASES[phaseOf(wk)].n+'</p>'+
+   '<div class="row" style="margin-top:12px" role="group" aria-label="Velg uke"><button type="button" class="btn" data-act="wknav" data-v="-7">Forrige uke</button>'+
+   (wk<cur?'<button type="button" class="btn" data-act="wknav" data-v="7">Neste uke</button><button type="button" class="btn" data-act="wknav" data-v="0">Denne uka</button>':'')+'</div></div>';
+  h+='<div class="card sec"><h3>Dagene</h3><ul class="wkd">';
+  for(var i=0;i<7;i++){var k=addDays(wk,i),r=D.days[k]||{},c=r.ok?dayCol(r):null,act=PHASES[phaseOf(k)].an,n=act.filter(function(a){return held(r,a);}).length;
+    h+='<li'+(k===today()?' aria-current="date"':'')+'><span class="wkd-d">'+WD[i]+' '+shortDate(k)+'</span>'+
+     (c?'<span class="wkd-c" style="--m:var('+COL[c].v+')"><i aria-hidden="true"></i>'+COL[c].n.replace(' dag','')+'</span>':'<span class="wkd-c note">'+(k>today()?'':'Ingen sjekk')+'</span>')+
+     '<span class="wkd-a">'+(k>today()?'':(c==='r'?'Hvile':n+'/'+act.length+' ankre'))+'</span></li>';}
+  h+='</ul></div>';
+  h+='<div class="card sec"><h3>Ukesinnsjekk</h3>'+(w.done?'<p class="note" style="margin-top:4px"><span class="ovr">Ferdig</span> Du kan fortsatt endre svarene.</p>':'<p class="note" style="margin-top:4px">Kort er nok. Svarene kommer med i oppsummeringen.</p>')+
+   '<p class="dg-lbl" id="wk-s-l" style="margin-top:14px">Hvordan var uka? (1–10)</p><div class="dg-scale" role="group" aria-labelledby="wk-s-l">';
+  for(var j=1;j<=10;j++)h+='<button type="button" class="btn" data-act="wkscore" data-v="'+j+'"'+pressed(w.score===j)+' aria-label="'+j+(j===1?', svært tung':j===10?', svært god':'')+'">'+j+'</button>';
+  h+='</div><div class="dg-ends" aria-hidden="true"><span>Svært tung</span><span>Svært god</span></div>';
+  WQ.forEach(function(q){h+='<div class="field" style="margin-top:14px"><label for="wk-'+q[0]+'">'+q[1]+'</label><textarea id="wk-'+q[0]+'" data-wk="'+q[0]+'" rows="3" maxlength="500">'+esc(w[q[0]]||'')+'</textarea></div>';});
+  h+='<div class="row" style="margin-top:14px">'+(w.done?'':'<button type="button" class="btn pri" data-act="wkdone">Ferdig med innsjekken</button>')+'</div></div>';
+  h+='<div class="card sec"><h3 id="h-rep" tabindex="-1">Oppsummering til helseveilederen</h3><p class="note" style="margin-top:4px">Ren tekst du kan kopiere eller dele. Ingenting sendes før du gjør det selv.</p>'+
+   '<pre class="rep" id="rapport" tabindex="0" aria-labelledby="h-rep">'+esc(report(wk))+'</pre>'+
+   '<div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-act="wkcopy">Kopier</button>'+(navigator.share?'<button type="button" class="btn" data-act="wkshare">Del</button>':'')+'</div></div>';
+  return h+'</section>';
+}
+function wkAct(a,el){
+  var wk=S.wk||monday(today()),v=el.getAttribute('data-v');
+  if(a==='gowk'){S.wk=v;S.view='uke';render();focusH('#h-uke');return true;}
+  if(a==='wknav'){var cur=monday(today());S.wk=+v===0?cur:addDays(wk,+v);if(S.wk>cur)S.wk=cur;render();live('Uke '+isoWeek(S.wk));return true;}
+  if(a==='wkscore'){wkRec(wk).score=+v;saveNow();render();live('Uka: '+v+' av 10');return true;}
+  if(a==='wkdone'){wkRec(wk).done=true;saveNow();render();focusH('#h-rep');live('Innsjekken er ferdig. Oppsummeringen er klar.');return true;}
+  if(a==='wkcopy'){var t=report(wk);
+    var fall=function(){var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}ta.remove();el.focus();live(ok?'Oppsummeringen er kopiert':'Kunne ikke kopiere. Marker teksten og kopier selv.');};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){live('Oppsummeringen er kopiert');},fall);else fall();return true;}
+  if(a==='wkshare'){try{navigator.share({title:'Kompass – uke '+isoWeek(wk),text:report(wk)}).catch(function(){});}catch(e){}return true;}
+  return false;
 }
 
 /* ---------- Data: sikkerhetskopi ---------- */
@@ -385,16 +561,22 @@ function viewData(){
    '<div class="card sec"><h3>Sikkerhetskopi</h3><p class="note" style="margin-top:4px"><span class="stat">'+n+'</span> '+(n===1?'dag':'dager')+' lagret. Last ned en kopi av og til, og hent den inn igjen på en ny telefon. Innhenting slår sammen dagene. Finnes samme dag begge steder, vinner kopien.</p>'+
    '<div class="row" style="margin-top:14px"><button type="button" class="btn pri" data-act="export">Last ned sikkerhetskopi</button>'+
    '<span class="file"><input type="file" id="imp" accept="application/json,.json"><label for="imp" class="btn">Hent inn sikkerhetskopi</label></span></div></div>'+
+   '<div class="card sec"><h3>Faser</h3><p class="note" style="margin-top:4px">Nå: '+phaseKick()+'. Fasen skifter av seg selv hver fjerde uke regnet fra startdatoen, men du kan velge selv.</p>'+
+   '<div class="mform"><div class="field"><label for="set-start">Startdato for uke 1</label><input id="set-start" data-set="start" type="date" value="'+D.start+'"></div>'+
+   '<div class="field"><label for="set-phase">Fase</label><select id="set-phase" data-set="phase"><option value="">Etter startdato (fase '+autoPhase()+')</option>'+
+   [1,2,3,4].map(function(p){return '<option value="'+p+'"'+(D.phaseOvr===p?' selected':'')+'>Fase '+p+': '+PHASES[p].n+' ('+PHASES[p].w+')</option>';}).join('')+'</select></div></div>'+
+   '<ul class="clean" style="margin-top:14px">'+[1,2,3,4].map(function(p){return '<li><b>Fase '+p+' '+PHASES[p].n+'</b> ('+PHASES[p].w+'): '+PHASES[p].an.map(function(k){return ANCH[k].n;}).join(', ')+'.</li>';}).join('')+'</ul>'+
+   '<p class="note" style="margin-top:8px">I fase 1 gir grønn dag 2 × 25 min fokus, så fokus bygges opp gradvis.</p></div>'+
    '<div class="card sec"><h3>Lenker</h3><p style="margin-top:4px"><a class="ilink" href="'+LOFT+'" target="_blank" rel="noopener">Løft og løp: treningsprogrammet<span class="sr"> (åpnes i ny fane)</span></a></p>'+
    '<p><a class="ilink" href="'+BRAINWAVE+'" target="_blank" rel="noopener">Brainwave: coachen når du står fast<span class="sr"> (åpnes i ny fane)</span></a></p></div>'+
-   '<div class="card sec"><h3>Slik virker Kompass</h3><p class="note" style="margin-top:4px">Grønn dag: energi minst 70, søvn minst 60 og følelse minst 6. Planlagt økt, full dag og 3 × 30 min fokus.</p>'+
+   '<div class="card sec"><h3>Slik virker Kompass</h3><p class="note" style="margin-top:4px">Grønn dag: energi minst 70, søvn minst 60 og følelse minst 6. Planlagt økt, full dag og 3 × 30 min fokus (2 × 25 i fase 1).</p>'+
    '<p class="note" style="margin-top:6px">Gul dag: alt imellom. Rolig økt (qi gong i stedet for styrke), halv dag og 2 × 25 min fokus.</p>'+
    '<p class="note" style="margin-top:6px">Rød dag: energi under 50, søvn under 40 eller følelse 3 eller lavere. Vagus-flyt eller gåtur, bare ett anker, ingen fokusblokker og ingenting som teller.</p></div>'+
    '</section>';
 }
 function doExport(){
   saveNow();
-  var blob=new Blob([JSON.stringify({app:'kompass',exported:new Date().toISOString(),v:1,days:D.days},null,2)],{type:'application/json'});
+  var blob=new Blob([JSON.stringify({app:'kompass',exported:new Date().toISOString(),v:2,start:D.start,phaseOvr:D.phaseOvr,days:D.days,weeks:D.weeks},null,2)],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kompass-'+today()+'.json';document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);live('Sikkerhetskopien er lastet ned');
 }
@@ -403,6 +585,8 @@ function doImport(file){
   r.onload=function(){
     try{var o=JSON.parse(r.result),days=o&&o.days;if(!days||typeof days!=='object')throw 0;var n=0;
       for(var k in days){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&days[k]&&typeof days[k]==='object'){D.days[k]=days[k];n++;}}
+      var wks=o.weeks&&typeof o.weeks==='object'?o.weeks:{};for(var q in wks){if(/^\d{4}-\d{2}-\d{2}$/.test(q)&&wks[q]&&typeof wks[q]==='object')D.weeks[q]=wks[q];}
+      if(/^\d{4}-\d{2}-\d{2}$/.test(o.start||''))D.start=o.start;if(o.phaseOvr>=1&&o.phaseOvr<=4)D.phaseOvr=o.phaseOvr;
       saveNow();render();live('Hentet inn '+n+' '+(n===1?'dag':'dager'));}
     catch(e){live('Fila kunne ikke leses. Velg en sikkerhetskopi fra Kompass.');}
   };
@@ -425,7 +609,7 @@ function render(){
   $('#meta').textContent=metaLine();
   var bs=document.querySelectorAll('nav.bar button');
   for(var i=0;i<bs.length;i++){if(bs[i].getAttribute('data-v')===v)bs[i].setAttribute('aria-current','page');else bs[i].removeAttribute('aria-current');}
-  m.innerHTML=block?viewBlock():v==='data'?viewData():viewDag();
+  m.innerHTML=block?viewBlock():v==='data'?viewData():v==='uke'?viewUke():viewDag();
   if(fk){try{var t=m.querySelector(fk);if(t)t.focus({preventScroll:true});}catch(e){}}
 }
 
@@ -433,14 +617,23 @@ function render(){
 document.addEventListener('click',function(ev){
   var el=ev.target.closest&&ev.target.closest('[data-act]');if(!el)return;
   var a=el.getAttribute('data-act');
-  if(a==='view'){S.view=el.getAttribute('data-v');S.dgEdit=false;render();focusH(S.view==='data'?'#h-data':D.fb?'#h-fb':'#h-d');return;}
+  if(a==='view'){S.view=el.getAttribute('data-v');S.dgEdit=false;if(S.view==='uke')S.wk=monday(today());render();focusH(S.view==='data'?'#h-data':S.view==='uke'?'#h-uke':D.fb?'#h-fb':'#h-d');return;}
   if(a==='export'){doExport();return;}
+  if(wkAct(a,el))return;
   dagAct(a,el);
 });
-document.addEventListener('input',function(ev){var el=ev.target;if(el.getAttribute&&el.getAttribute('data-dag'))dagInput(el);});
+/* Svarene i ukesinnsjekken lagres mens du skriver; oppsummeringen oppdateres uten å tegne siden på nytt. */
+function wkInput(el){var wk=S.wk||monday(today());wkRec(wk)[el.getAttribute('data-wk')]=String(el.value).slice(0,500);saveSoon();var p=$('#rapport');if(p)p.textContent=report(wk);}
+document.addEventListener('input',function(ev){var el=ev.target;if(!el.getAttribute)return;if(el.getAttribute('data-dag'))dagInput(el);else if(el.getAttribute('data-wk'))wkInput(el);});
 document.addEventListener('change',function(ev){
   var el=ev.target;
   if(el.getAttribute&&el.getAttribute('data-dag')){dagChange(el);return;}
+  if(el.getAttribute&&el.getAttribute('data-wk')){wkInput(el);saveNow();return;}
+  if(el.getAttribute&&el.getAttribute('data-an')){var dr=dayRec(),ak=el.getAttribute('data-an');dr.an[ak]=el.checked;saveNow();render();
+    var nm=ANCH[ak]?ANCH[ak].n:MEALS.filter(function(m){return m[0]===ak;})[0][1];live(nm+(el.checked?': krysset av':': ikke krysset av'));return;}
+  if(el.getAttribute&&el.getAttribute('data-set')){var sk=el.getAttribute('data-set');
+    if(sk==='start'){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){D.start=el.value;saveNow();render();live('Startdato endret. Nå: '+phaseKick());}else live('Velg en gyldig dato');return;}
+    if(sk==='phase'){D.phaseOvr=el.value?+el.value:null;saveNow();render();live('Nå: '+phaseKick());return;}}
   if(el.getAttribute&&el.getAttribute('data-rt')){var d=dayRec(),k=el.getAttribute('data-rt');d.rt[k]=el.checked;saveNow();render();
     var x=RT.filter(function(r){return r[0]===k;})[0];live(x[1]+(el.checked?': krysset av':': ikke krysset av'));return;}
   if(el.id==='imp'&&el.files&&el.files[0]){doImport(el.files[0]);el.value='';}

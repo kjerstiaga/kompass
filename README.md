@@ -20,6 +20,19 @@ Kompass hjelper deg å bestemme hvordan dagen skal se ut. Du skriver inn tallene
 5. **Fokusblokker** starter med 2½ minutt vagus-oppvarming: tre fysiologiske sukk, blikk fra side til side, se tre ting i rommet, pust inn på 4 og ut på 6. Deretter vises bare den ene oppgaven og klokka.
 6. **Kveld:** skjerm av 23:00 og i seng 00:00. Kan flyttes en halvtime tidligere eller senere for én kveld.
 
+7. **Faser og daglige ankre.** Programmet går i faser på fire uker, regnet fra en startdato du velger under **Data**. Hver fase legger til ankre:
+
+   | Fase | Uker | Ankre som gjelder |
+   |---|---|---|
+   | 1 Stabilisere | 1–4 | Morgenrutinen, Måltider (frokost, lunsj, middag) |
+   | 2 Bygge | 5–8 | + Bevegelse (økt eller gåtur), Pust (én pusteøvelse) |
+   | 3 Utvide | 9–12 | + Grensesetting (med valgfri notat om hva du satte grense for) |
+   | Vedlikehold | 13 → | Alle |
+
+   Ankre fra senere faser kan krysses av allerede. På røde dager er medisinen nok, og ankrene teller ikke. I fase 1 gir grønn dag 2 × 25 min fokus, så fokus bygges opp gradvis. Fasen kan også velges for hånd.
+8. **Ukesinnsjekk** under **Uke**: hvordan var uka (1–10), hva gikk bra, hva var tungt og hva vil du prøve neste uke. Den dukker opp i «I dag» på søndag, og på mandag hvis forrige uke ikke er sjekket inn.
+9. **Oppsummering til helseveilederen** under **Uke**: ren tekst med dagsfarger, snitt og spenn for energi, søvn og følelse, medisin, ankre, trening, fokusblokker, overstyringer, grenser som er satt og svarene fra ukesinnsjekken. Trykk «Kopier» eller «Del». Ingenting sendes før du gjør det selv.
+
 Treningsforslaget følger ukeplanen i [Løft og løp](https://kjerstiaga.github.io/kari-trening/): mandag Styrke A, tirsdag og onsdag Kondisjon, torsdag Qi gong, fredag Styrke B, lørdag Kondisjon, søndag Bekkenbunn.
 
 Står du fast, er det en lenke til [Brainwave-coachen](https://my-brainwave.base44.app/).
@@ -32,7 +45,7 @@ Grensene er et utgangspunkt, ikke medisinske råd.
 
 ## Data og sikkerhetskopi
 
-Alt lagres bare i nettleseren på telefonen (localStorage, nøkkelen `kompass`). Ingenting sendes noe sted. Under **Data** kan du laste ned en sikkerhetskopi (JSON) og hente den inn igjen, for eksempel på en ny telefon. Innhenting slår sammen dagene; finnes samme dag begge steder, vinner kopien.
+Alt lagres bare i nettleseren på telefonen (localStorage, nøkkelen `kompass`). Ingenting sendes noe sted. Under **Data** kan du laste ned en sikkerhetskopi (JSON) og hente den inn igjen, for eksempel på en ny telefon. Kopien har med dager, ukesinnsjekker, startdato og valgt fase. Innhenting slår sammen dagene og ukene; finnes samme dag eller uke begge steder, vinner kopien. Data fra versjon 1 leses inn uten endringer.
 
 ## Teknisk
 
@@ -46,5 +59,4 @@ Kodegrunnlaget kommer fra visningen «I dag» i [kari-trening](https://github.co
 
 ## Senere
 
-- **Versjon 2:** faser og daglige ankre, ukesinnsjekk og oppsummering til helseveilederen.
 - **Versjon 3:** import fra Samsung Health (CSV) og grenser etter egen baseline (7-dagers snitt).

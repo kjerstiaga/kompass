@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kompass</title>
+<meta name="description" content="Morgensjekk med tall fra Samsung Health, dagsfarge og forslag for dagen: trening, ambisjon, fokusblokker og kveld.">
+<meta name="theme-color" content="#1A1613" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAF6F1" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kompass">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+/* Kraft-designsystemet fra Løft og løp: varm palett, Bricolage Grotesque og Atkinson Hyperlegible.
+   Lys eller mørk følger telefonen. Dagsfargene (grønn, gul, rød) er egne, ikke muskelfargene. */
+:root{
+  --bg:#FAF6F1;--surf:#FFFFFF;--surf2:#F1EBE3;--line:#D6CABC;
+  --fg:#231C17;--mut:#5E534A;--acc:#A8432A;--on-acc:#FFFFFF;--focus:#1A56C4;
+  --ctl:#857868; /* kant på skjemafelt, minst 3:1 mot bakgrunnene (WCAG 1.4.11) */
+  --dg-g:#2E7D4F;--dg-y:#9A6A00;--dg-r:#B3361F;
+  --f-disp:'Bricolage Grotesque',system-ui,sans-serif;
+  --f-body:'Atkinson Hyperlegible Next',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'Atkinson Hyperlegible Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --shadow:0 1px 2px rgba(35,28,23,.06),0 4px 16px rgba(35,28,23,.08);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1A1613;--surf:#252019;--surf2:#302922;--line:#4A3F36;
+  --fg:#F4EDE5;--mut:#C2B5A8;--acc:#F08A6C;--on-acc:#1A1613;--focus:#8FB6FF;
+  --ctl:#8E7F70;
+  --dg-g:#74CF97;--dg-y:#F2C35B;--dg-r:#F58C7A;
+  --shadow:none;
+  color-scheme:dark}}
+
+*{box-sizing:border-box}
+html{scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom,0px));scroll-padding-top:12px}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:clamp(17px,.3vw + 16px,18px);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 calc(96px + env(safe-area-inset-bottom,0px));min-height:100dvh;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--f-disp);margin:0;text-wrap:balance;line-height:1.15}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,a,summary,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-80px;background:var(--acc);color:var(--on-acc);padding:12px 16px;border-radius:8px;z-index:30;font-weight:700;text-decoration:none}
+.skip:focus{top:calc(env(safe-area-inset-top,0px) + 8px)}
+.wrap{max-width:720px;margin:0 auto}
+header.top{padding-block:calc(18px + env(safe-area-inset-top,0px)) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;justify-content:space-between}
+header.top h1{font-size:clamp(1.8rem,6vw,2.4rem);font-weight:800;display:flex;align-items:center;gap:10px}
+header.top h1 svg{width:1.1em;height:1.1em;flex:none}
+.meta{font-family:var(--f-mono);font-size:.82rem;color:var(--mut);letter-spacing:.04em}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surf);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav.bar .in{display:flex;gap:4px;width:100%;max-width:520px}
+nav.bar button{flex:1;min-height:48px;background:none;border:0;border-radius:10px;color:var(--mut);font-weight:600;cursor:pointer;letter-spacing:.02em}
+nav.bar button[aria-current="page"]{background:var(--surf2);color:var(--fg);box-shadow:inset 0 -3px 0 var(--acc)}
+body.running nav.bar{display:none}
+.card{background:var(--surf);border:1px solid transparent;border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+@media (prefers-color-scheme:dark){.card{border-color:var(--line)}}
+.sec{margin-top:22px}
+.kick{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:48px;min-width:48px;padding:0 18px;border-radius:14px;border:1px solid var(--ctl);background:var(--surf2);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--on-acc);border-color:transparent;font-weight:700;font-size:1.05rem;border-radius:999px}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:transparent}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.hero{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.note{font-size:.95rem;color:var(--mut)}
+.mform{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 140px;min-width:0}
+.field label{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.field select,.field input{min-height:48px;padding:0 12px;background:var(--bg);color:var(--fg);border:1px solid var(--ctl);border-radius:10px;font:inherit;font-size:16px;width:100%}
+.chk{display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:8px 0;cursor:pointer}
+.chk input{width:24px;height:24px;margin-top:2px;flex:none;accent-color:var(--acc)}
+details.how{margin-top:14px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:4px 16px}
+details.how summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.ilink{color:var(--acc);text-underline-offset:2px;font-weight:600}
+.ilink{display:inline-flex;align-items:center;min-height:44px}
+footer.foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line)}
+footer.foot p{font-size:.9rem;color:var(--mut)}
+.stat{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.file{position:relative}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file input:focus-visible+label{outline:3px solid var(--focus);outline-offset:3px}
+.file label{display:inline-flex;align-items:center}
+
+/* I dag */
+.dg-lbl{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:0}
+.dg-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.dg-scale .btn{padding:0;min-width:0;font-variant-numeric:tabular-nums;font-size:1.05rem}
+.dg-ends{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:.85rem;color:var(--mut)}
+.dg-col{border-left:8px solid var(--m)}
+@media (prefers-color-scheme:dark){.dg-col{border-left-color:var(--m)}}
+.dg-colname{display:flex;align-items:center;gap:10px;font-size:clamp(1.4rem,5vw,1.8rem);margin-top:4px}
+.dg-colname i{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--m);flex:none}
+.dg-sug h3{margin-top:4px;font-size:1.2rem}
+.ovr{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;border:1px solid var(--ctl);font-family:var(--f-mono);font-size:.72rem;letter-spacing:.02em;vertical-align:middle;color:var(--fg);font-weight:500;white-space:nowrap}
+.dg-rt{display:grid;margin:8px 0 4px}
+.dg-hot{border-left:4px solid var(--acc);padding-left:10px;border-radius:4px;background:var(--surf2)}
+.dg-clock{font-family:var(--f-mono);font-size:clamp(2.6rem,12vw,3.8rem);font-variant-numeric:tabular-nums;line-height:1.1;margin:6px 0 0}
+.dg-warm{margin:10px 0 0;padding-left:1.3em;display:grid;gap:6px}
+.dg-warm li.now{font-weight:700}
+.dg-task{font-family:var(--f-disp);font-size:clamp(1.4rem,6vw,2rem);margin:16px 0 0;line-height:1.2}
+.prog{height:8px;background:var(--surf2);border-radius:99px;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .5s linear}
+.focuspage{min-height:60dvh;display:flex;flex-direction:column;justify-content:center}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<a class="skip" href="#main">Hopp til innhold</a>
+<div id="live" class="sr" aria-live="polite" role="status"></div>
+
+<header class="top wrap" role="banner">
+  <h1><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1A1613"/><path d="M14 42a18 18 0 0 1 36 0z" fill="#F2A65A"/><g stroke="#F2A65A" stroke-width="3" stroke-linecap="round"><path d="M32 13v5M17 19l3 3.5M47 19l-3 3.5M9 31h4M51 31h4"/></g><path d="M10 48h44" stroke="#F4EDE5" stroke-width="3" stroke-linecap="round"/></svg>Kompass</h1>
+  <div class="meta" id="meta"></div>
+</header>
+
+<nav class="bar" role="navigation" aria-label="Hovedmeny">
+  <div class="in">
+    <button type="button" data-act="view" data-v="dag">I dag</button>
+    <button type="button" data-act="view" data-v="data">Data</button>
+  </div>
+</nav>
+
+<main id="main" class="wrap" role="main" tabindex="-1"></main>
+
+<footer class="foot wrap" role="contentinfo">
+  <p>Grensene er et utgangspunkt, ikke medisinske råd. Kjenner du deg ikke igjen i forslaget, har du siste ord.</p>
+</footer>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+
+/* ---------- Lenker og konstanter ---------- */
+var BRAINWAVE='https://my-brainwave.base44.app/';
+var LOFT='https://kjerstiaga.github.io/kari-trening/';
+var KEY='kompass';
+var WARM=150; /* 2½ minutt vagus-oppvarming */
+var SESS={A:{n:'Styrke A',sub:'Mandag · glute'},B:{n:'Styrke B',sub:'Fredag · ett-bens'},K:{n:'Kondisjon',sub:'Rolig eller terskel'},Q:{n:'Qi gong',sub:'Baduanjin · 12 min'},
+  H:{n:'Høst-qi gong',sub:'Rolig flyt · 11 min'},V:{n:'Vagus-pust',sub:'Sittende · 4 min'},F:{n:'Vagus-flyt',sub:'Pust, nakke og knip · 11 min'},
+  W:{n:'Skulder og nakke',sub:'5 min'},P:{n:'Bekkenbunn',sub:'7 min'},
+  walk:{n:'Gåtur',sub:'Rolig, ute i dagslys',x:1},rest:{n:'Hvile',sub:'Ingen trening i dag',x:1}};
+var WEEK=['A','K','K','Q','B','K','P']; /* mandag–søndag i Løft og løp */
+var COL={
+  g:{n:'Grønn dag',v:'--dg-g',amb:'full',blk:3,len:30,txt:'Kroppen har overskudd. Følg planen, men stopp når dagen er brukt.'},
+  y:{n:'Gul dag',v:'--dg-y',amb:'halv',blk:2,len:25,txt:'Noe er lavt i dag. Ta det rolig og gjør halvparten.'},
+  r:{n:'Rød dag',v:'--dg-r',amb:'anker',blk:0,len:25,txt:'I dag er det hvile og regulering. Ingenting skal telle eller presses fram. Trening og oppgaver føles tyngre enn de er nå, og det er normalt.'}
+};
+var AMB={full:'Full dag',halv:'Halv dag',anker:'Bare ett anker'};
+var RT=[['med','Medisin, med B12'],['up','Opp kl. 08'],['out','Ute i frisk luft'],['str','Strekk']];
+var WARMSTEPS=[[0,'Tre fysiologiske sukk: to korte innpust gjennom nesen, ett langt utpust gjennom munnen.'],[30,'Se rolig fra side til side uten å snu hodet.'],[60,'Se deg rundt i rommet og legg merke til tre ting.'],[90,'Pust rolig: inn på 4, ut på 6, til tiden er ute.']];
+
+/* ---------- Tilstand og lagring ---------- */
+var S={view:'dag',dgEdit:false};
+var D=load();
+function blank(){return {v:1,days:{},fb:null};}
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(!raw)return blank();var o=JSON.parse(raw);
+    if(!o||typeof o!=='object')return blank();if(!o.days||typeof o.days!=='object')o.days={};if(!('fb' in o))o.fb=null;o.v=1;return o;}
+  catch(e){return blank();}
+}
+var saveT=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){live('Kunne ikke lagre. Er lagringen full eller slått av?');}}
+function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,300);}
+function saveNow(){clearTimeout(saveT);save();}
+
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function addDays(ds,n){var p=ds.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function fmt(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),s=sec%60;return ('0'+m).slice(-2)+':'+('0'+s).slice(-2);}
+function live(t){var l=$('#live');l.textContent='';setTimeout(function(){l.textContent=t;},30);}
+function hm(min){min=((min%1440)+1440)%1440;return ('0'+Math.floor(min/60)).slice(-2)+':'+('0'+(min%60)).slice(-2);}
+function metaLine(){try{return new Date().toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long'});}catch(e){return today();}}
+
+/* ---------- Lyd, vibrasjon og skjerm på ---------- */
+var actx=null,wl=null;
+function audioUnlock(){try{if(!actx){var A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A();}if(actx&&actx.state==='suspended')actx.resume();}catch(e){}}
+function bell(f){
+  try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}
+  try{if(!actx)return;var t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+2.5);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+2.6);}catch(e){}
+}
+function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wl=l;}).catch(function(){});}catch(e){}}
+function letSleep(){try{if(wl){wl.release();wl=null;}}catch(e){}}
+
+/* ---------- Dagen ---------- */
+function dayPeek(){var r=D.days[today()]||{};return {e:r.e,s:r.s,f:r.f,ok:r.ok,tr:r.tr,amb:r.amb,blk:r.blk,len:r.len,bed:r.bed||0,task:r.task,rt:r.rt||{},ovr:r.ovr||{},done:r.done||0};}
+function dayRec(){var k=today();if(!D.days[k])D.days[k]={rt:{},ovr:{},done:0};var r=D.days[k];r.rt=r.rt||{};r.ovr=r.ovr||{};r.done=r.done||0;return r;}
+/* Det laveste tallet bestemmer: rød hvis ett tall er lavt, grønn bare hvis alle er gode, ellers gul. */
+function dayCol(d){
+  if(d.e==null||d.s==null||!d.f)return null;
+  if(d.e<50||d.s<40||d.f<=3)return 'r';
+  if(d.e>=70&&d.s>=60&&d.f>=6)return 'g';
+  return 'y';
+}
+function planToday(){return WEEK[(new Date().getDay()+6)%7];}
+function sugTrain(c){var p=planToday();if(c==='g')return p;if(c==='r')return 'F';return (p==='A'||p==='B')?'Q':p;}
+function eff(d,c){var s=COL[c];return {tr:d.ovr.tr?d.tr:sugTrain(c),amb:d.ovr.amb?d.amb:s.amb,blk:d.ovr.blk?d.blk:s.blk,len:d.ovr.len?d.len:s.len,bed:d.bed||0};}
+function trName(k){return SESS[k]?SESS[k].n:k;}
+function trSub(k,c){if(k==='F'&&c==='r')return 'Pust, nakke og knip · 11 min. Eller en rolig gåtur.';if(k==='K'&&c!=='g')return 'Rolig, under 140 bpm';return SESS[k]?SESS[k].sub:'';}
+function isOvr(r){var v=r.ovr||{};return !!(v.tr||v.amb||v.blk||v.len||r.bed);}
+function ovrStats(){var n=0,o=0,lim=addDays(today(),-27);
+  for(var k in D.days){var r=D.days[k];if(k<lim||!r||!r.ok||r.e==null)continue;n++;if(isOvr(r))o++;}
+  return {n:n,o:o};}
+function pressed(on){return ' aria-pressed="'+(!!on)+'"';}
+function mark(on){return on?' <span class="ovr">Valgt selv</span>':'';}
+
+function checkCard(d){
+  var h='<div class="card sec"><h3 id="h-chk">Morgensjekk</h3><p class="note" style="margin-top:4px">Tallene finner du i Samsung Health. Det laveste tallet bestemmer fargen på dagen.</p>'+
+   '<div class="mform"><div class="field"><label for="dg-e">Energiscore (0–100)</label><input id="dg-e" data-dag="e" type="number" inputmode="numeric" min="0" max="100" step="1" value="'+(d.e==null?'':d.e)+'"></div>'+
+   '<div class="field"><label for="dg-s">Søvnpoengsum (0–100)</label><input id="dg-s" data-dag="s" type="number" inputmode="numeric" min="0" max="100" step="1" value="'+(d.s==null?'':d.s)+'"></div></div>'+
+   '<div class="sec" style="margin-top:16px"><p class="dg-lbl" id="dg-f-l">Hvordan kjenner du det selv? (1–10)</p><div class="dg-scale" role="group" aria-labelledby="dg-f-l">';
+  for(var i=1;i<=10;i++)h+='<button type="button" class="btn" data-act="dgf" data-v="'+i+'"'+pressed(d.f===i)+' aria-label="'+i+(i===1?', svært dårlig':i===10?', svært bra':'')+'">'+i+'</button>';
+  h+='</div><div class="dg-ends" aria-hidden="true"><span>Svært dårlig</span><span>Svært bra</span></div></div>'+
+   '<div class="row" style="margin-top:16px"><button type="button" class="btn pri" data-act="dgshow">Vis forslag for dagen</button></div></div>';
+  return h;
+}
+function routineCard(d){
+  var h='<div class="card sec"><h3>Morgenrutine</h3><div class="dg-rt">';
+  RT.forEach(function(x){var on=!!d.rt[x[0]],hot=x[0]==='med'&&!on;
+    h+='<label class="chk'+(hot?' dg-hot':'')+'" for="rt-'+x[0]+'"><input id="rt-'+x[0]+'" type="checkbox" data-rt="'+x[0]+'"'+(on?' checked':'')+'><span>'+x[1]+(hot?' <span class="ovr">Ikke tatt ennå</span>':'')+'</span></label>';});
+  return h+'</div><p class="note">Påminnelsen om medisin ligger som fast alarm på telefonen. Her ser du om den er krysset av.</p></div>';
+}
+function trainCard(d,c,e){
+  var opts=['A','B','K','Q','H','F','V','W','P','walk','rest'],sug=sugTrain(c);
+  return '<div class="card sec dg-sug"><div class="kick">Trening</div><h3>'+esc(trName(e.tr))+mark(d.ovr.tr)+'</h3><p class="note">'+esc(trSub(e.tr,c))+(e.tr===sug?'':' · forslaget var '+esc(trName(sug)))+'</p>'+
+   '<div class="mform"><div class="field"><label for="dg-tr">Velg noe annet</label><select id="dg-tr" data-dag="tr">'+
+   opts.map(function(k){return '<option value="'+k+'"'+(k===e.tr?' selected':'')+'>'+esc(trName(k))+'</option>';}).join('')+'</select></div>'+
+   (SESS[e.tr]&&SESS[e.tr].x?'':'<a class="btn pri" href="'+LOFT+'" target="_blank" rel="noopener">Åpne Løft og løp<span class="sr"> (åpnes i ny fane)</span></a>')+'</div></div>';
+}
+function ambCard(d,e){
+  var h='<div class="card sec dg-sug"><div class="kick">Ambisjon for dagen</div><h3>'+AMB[e.amb]+mark(d.ovr.amb)+'</h3><div class="row" style="margin-top:10px" role="group" aria-label="Ambisjon for dagen">';
+  for(var k in AMB)h+='<button type="button" class="btn" data-act="dgamb" data-v="'+k+'"'+pressed(e.amb===k)+'>'+AMB[k]+'</button>';
+  return h+'</div></div>';
+}
+function blockCard(d,c,e){
+  var h='<div class="card sec dg-sug"><div class="kick">Fokusblokker</div>';
+  if(e.blk===0){
+    h+='<h3>Ingen i dag'+mark(d.ovr.blk)+'</h3><p class="note">'+(c==='r'?'Røde dager har ingen fokusblokker. Hvile er jobben i dag.':'Du har valgt bort fokusblokker i dag.')+'</p>';
+  }else{
+    h+='<h3>'+Math.min(d.done,e.blk)+' av '+e.blk+' × '+e.len+' min'+mark(d.ovr.blk||d.ovr.len)+'</h3><p class="note">Hver blokk starter med 2½ minutt vagus-oppvarming.</p>'+
+     '<div class="mform"><div class="field" style="flex-basis:100%"><label for="dg-task">Den ene oppgaven i neste blokk</label><input id="dg-task" data-dag="task" type="text" maxlength="80" autocomplete="off" value="'+esc(d.task||'')+'"></div></div>'+
+     (d.done<e.blk?'<div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-act="fbstart">Start blokk '+(d.done+1)+'</button></div>':'<p class="note" style="margin-top:10px">Alle blokkene er gjort. Resten av dagen er fri.</p>');
+  }
+  h+='<details class="how"><summary>Endre antall eller lengde</summary><div class="row" style="margin:10px 0" role="group" aria-label="Antall blokker">';
+  [0,1,2,3].forEach(function(n){h+='<button type="button" class="btn" data-act="dgblk" data-v="'+n+'"'+pressed(e.blk===n)+' aria-label="'+n+' blokker">'+n+'</button>';});
+  h+='</div><div class="row" style="margin-bottom:10px" role="group" aria-label="Lengde per blokk">';
+  [10,25,30].forEach(function(n){h+='<button type="button" class="btn" data-act="dglen" data-v="'+n+'"'+pressed(e.len===n)+'>'+n+' min</button>';});
+  return h+'</div></details></div>';
+}
+function eveCard(d,e){
+  var off=e.bed;
+  return '<div class="card sec dg-sug"><div class="kick">Kveld</div><h3>Skjerm av '+hm(23*60+off)+' · i seng '+hm(24*60+off)+mark(!!off)+'</h3><p class="note">Åtte timer før du står opp kl. 08. Kan flyttes en halvtime for én kveld.</p>'+
+   '<div class="row" style="margin-top:10px" role="group" aria-label="Kveldstider i kveld">'+
+   '<button type="button" class="btn" data-act="dgbed" data-v="-30"'+pressed(off===-30)+'>30 min tidligere</button>'+
+   '<button type="button" class="btn" data-act="dgbed" data-v="0"'+pressed(off===0)+'>Som vanlig</button>'+
+   '<button type="button" class="btn" data-act="dgbed" data-v="30"'+pressed(off===30)+'>30 min senere</button></div></div>';
+}
+function statLine(){
+  var st=ovrStats();if(!st.n)return '';
+  var t='Siste 28 dager: du har overstyrt forslagene '+st.o+' av '+st.n+' '+(st.n===1?'dag':'dager')+'.';
+  if(st.n>=7&&st.o/st.n>=.5)t+=' Overstyrer du så ofte, er det et tegn på at grensene bør justeres.';
+  return '<p class="note sec stat" id="ovrstat">'+t+'</p>';
+}
+function viewDag(){
+  var d=dayPeek(),c=dayCol(d),edit=S.dgEdit||!c||!d.ok;
+  var h='<section aria-labelledby="h-d"><div class="sec" style="margin-top:6px"><h2 id="h-d" tabindex="-1" style="font-size:1.6rem">I dag</h2>'+
+   '<p class="note" style="margin-top:6px">Samsung måler, appen foreslår, og du har siste ord.</p></div>';
+  if(c&&!edit){
+    var s=COL[c],e=eff(d,c);
+    h+='<div class="card sec dg-col" id="dagsfarge" style="--m:var('+s.v+')"><div class="hero"><div><div class="kick">Energi '+d.e+' · søvn '+d.s+' · følelse '+d.f+'</div><h3 class="dg-colname"><i aria-hidden="true"></i>'+s.n+'</h3></div>'+
+     '<button type="button" class="btn" data-act="dgedit">Endre tallene</button></div><p style="margin-top:8px">'+s.txt+'</p></div>';
+    h+=routineCard(d)+trainCard(d,c,e)+ambCard(d,e)+blockCard(d,c,e)+eveCard(d,e);
+    h+='<div class="card sec"><h3>Står du fast?</h3><p class="note" style="margin-top:4px">Kan ikke starte, overveldet eller i et kaninhull? Snakk med coachen i Brainwave.</p><p style="margin-top:4px"><a class="ilink" href="'+BRAINWAVE+'" target="_blank" rel="noopener">Åpne Brainwave<span class="sr"> (åpnes i ny fane)</span></a></p></div>';
+    h+=statLine();
+    h+='<p class="note sec">Grønn: energi minst 70, søvn minst 60 og følelse minst 6. Rød: energi under 50, søvn under 40 eller følelse 3 eller lavere. Gul: alt imellom.</p>';
+  }else{
+    h+=routineCard(d)+checkCard(d)+statLine();
+  }
+  return h+'</section>';
+}
+/* Under en blokk vises bare blokka: oppvarmingen, så den ene oppgaven. */
+function viewBlock(){
+  var fb=D.fb,d=dayPeek(),warm=fb.phase==='warm',left=(fb.end-Date.now())/1000,total=fb.total||1;
+  var h='<section class="focuspage" aria-labelledby="h-fb"><div class="card sec"><div class="kick">'+(warm?'Før fokus':'Fokusblokk')+'</div><h2 id="h-fb" tabindex="-1" style="font-size:1.5rem;margin-top:4px">'+(warm?'Vagus-oppvarming':'Fokus')+'</h2>'+
+   '<p class="dg-clock" id="fbclk" role="timer" aria-label="Tid igjen">'+fmt(left)+'</p><div class="prog" aria-hidden="true"><i id="fbbar" style="width:'+Math.min(100,Math.max(0,100*(1-left/total)))+'%"></i></div>';
+  if(warm){
+    var gone=WARM-left;h+='<ol class="dg-warm" id="fbsteps">';
+    WARMSTEPS.forEach(function(x,i){var nx=WARMSTEPS[i+1],now=gone>=x[0]&&(!nx||gone<nx[0]);h+='<li'+(now?' class="now" aria-current="step"':'')+'>'+x[1]+'</li>';});
+    h+='</ol><div class="row" style="margin-top:14px"><button type="button" class="btn pri" data-act="fbskip">Start fokus nå</button><button type="button" class="btn" data-act="fbstop">Avbryt</button></div>';
+  }else{
+    h+='<p class="dg-task">'+(d.task?esc(d.task):'Én oppgave. Alt annet kan vente.')+'</p>'+
+     '<div class="row" style="margin-top:16px"><button type="button" class="btn pri" data-act="fbdone">Ferdig med blokka</button><button type="button" class="btn" data-act="fbstop">Avbryt</button></div>';
+  }
+  return h+'</div></section>';
+}
+
+/* ---------- Fokusblokk-timeren ---------- */
+var fbT=null,lastStep=-1;
+function fbTick(){
+  var fb=D.fb;if(!fb){clearInterval(fbT);fbT=null;return;}
+  var left=(fb.end-Date.now())/1000,el=$('#fbclk'),bar=$('#fbbar');
+  if(el)el.textContent=fmt(left);
+  if(bar)bar.style.width=Math.min(100,Math.max(0,100*(1-left/(fb.total||1))))+'%';
+  if(fb.phase==='warm'){
+    var gone=WARM-left,st=0;WARMSTEPS.forEach(function(x,i){if(gone>=x[0])st=i;});
+    if(st!==lastStep){lastStep=st;var lis=document.querySelectorAll('#fbsteps li');for(var i=0;i<lis.length;i++){if(i===st){lis[i].className='now';lis[i].setAttribute('aria-current','step');}else{lis[i].className='';lis[i].removeAttribute('aria-current');}}}
+  }
+  if(left<=0){
+    if(fb.phase==='warm'){fbFocus();bell(528);live('Oppvarmingen er ferdig. Fokus starter nå.');}
+    else{fbFinish();bell(440);live('Blokka er ferdig. Ta en pause.');}
+  }
+}
+function fbRun(){clearInterval(fbT);fbT=setInterval(fbTick,500);}
+function fbStart(){audioUnlock();D.fb={phase:'warm',end:Date.now()+WARM*1000,total:WARM};lastStep=-1;saveNow();fbRun();keepAwake();render();focusH('#h-fb');live('Vagus-oppvarming i 2,5 minutter');}
+function fbFocus(){var d=dayRec(),c=dayCol(d),e=eff(d,c||'y'),len=e.len||25;D.fb={phase:'focus',end:Date.now()+len*60000,total:len*60};saveNow();render();focusH('#h-fb');}
+function fbFinish(){var d=dayRec();d.done=(d.done||0)+1;d.task='';D.fb=null;clearInterval(fbT);fbT=null;letSleep();saveNow();render();focusH('#h-d');}
+function fbStop(){D.fb=null;clearInterval(fbT);fbT=null;letSleep();saveNow();render();focusH('#h-d');}
+function focusH(sel){var x=$(sel);if(x)x.focus({preventScroll:true});window.scrollTo(0,0);}
+
+/* ---------- Handlinger ---------- */
+function readNums(d){
+  ['e','s'].forEach(function(k){var el=$('#dg-'+k);if(!el)return;var n=parseInt(el.value,10);d[k]=(el.value!==''&&n>=0&&n<=100)?n:null;});
+}
+function dagAct(a,el){
+  var d=dayRec(),v=el.getAttribute('data-v');
+  if(a==='dgf'){readNums(d);d.f=+v;saveNow();render();live('Følelse: '+v);return;}
+  if(a==='dgshow'){readNums(d);
+    if(!dayCol(d)){
+      var miss=[];if(d.e==null)miss.push('energiscore');if(d.s==null)miss.push('søvnpoengsum');if(!d.f)miss.push('følelse');
+      live('Fyll inn '+miss.join(', ').replace(/, ([^,]*)$/,' og $1')+' først. Tallene skal være mellom 0 og 100.');
+      var f0=d.e==null?$('#dg-e'):d.s==null?$('#dg-s'):$('[data-act="dgf"][data-v="5"]');if(f0)f0.focus();return;}
+    /* Nye tall kan gi ny farge: et valg er bare «valgt selv» hvis det skiller seg fra det nye forslaget. */
+    var nc=dayCol(d);
+    if(d.ovr.tr)d.ovr.tr=d.tr!==sugTrain(nc);if(d.ovr.amb)d.ovr.amb=d.amb!==COL[nc].amb;
+    if(d.ovr.blk)d.ovr.blk=d.blk!==COL[nc].blk;if(d.ovr.len)d.ovr.len=d.len!==COL[nc].len;
+    d.ok=true;S.dgEdit=false;saveNow();render();focusH('#h-d');live(COL[dayCol(d)].n);return;}
+  if(a==='dgedit'){S.dgEdit=true;render();var ie=$('#dg-e');if(ie)ie.focus();return;}
+  var c=dayCol(d);if(!c||!d.ok)return;
+  if(a==='dgamb'){d.amb=v;d.ovr.amb=v!==COL[c].amb;saveNow();render();live('Ambisjon: '+AMB[v]);return;}
+  if(a==='dgblk'){d.blk=+v;d.ovr.blk=+v!==COL[c].blk;saveNow();render();live(v+' fokusblokker');return;}
+  if(a==='dglen'){d.len=+v;d.ovr.len=+v!==COL[c].len;saveNow();render();live(v+' minutter per blokk');return;}
+  if(a==='dgbed'){d.bed=Math.max(-30,Math.min(30,+v));saveNow();render();live('Skjerm av '+hm(23*60+d.bed)+', i seng '+hm(24*60+d.bed));return;}
+  if(a==='fbstart'){var t=$('#dg-task');if(t)d.task=String(t.value).slice(0,80);fbStart();return;}
+  if(a==='fbskip'){fbFocus();live('Fokus starter nå');return;}
+  if(a==='fbdone'){fbFinish();live('Blokka er ferdig');return;}
+  if(a==='fbstop'){fbStop();live('Blokka er avbrutt');return;}
+}
+function dagInput(el){
+  var k=el.getAttribute('data-dag'),d=dayRec();
+  if(k==='e'||k==='s'){var n=parseInt(el.value,10);d[k]=(el.value!==''&&n>=0&&n<=100)?n:null;saveSoon();return;}
+  if(k==='task'){d.task=String(el.value).slice(0,80);saveSoon();return;}
+}
+function dagChange(el){
+  var k=el.getAttribute('data-dag'),d=dayRec();
+  if(k==='e'||k==='s'){dagInput(el);if(el.value!==''&&d[k]==null)live('Skriv et tall mellom 0 og 100');saveNow();return;}
+  if(k==='task'){dagInput(el);saveNow();return;}
+  if(k==='tr'){var c=dayCol(d);d.tr=el.value;d.ovr.tr=el.value!==sugTrain(c);saveNow();render();live('Trening: '+trName(el.value));}
+}
+
+/* ---------- Data: sikkerhetskopi ---------- */
+function viewData(){
+  var n=Object.keys(D.days).length;
+  return '<section aria-labelledby="h-data"><div class="sec" style="margin-top:6px"><h2 id="h-data" tabindex="-1" style="font-size:1.6rem">Data</h2>'+
+   '<p class="note" style="margin-top:6px">Alt ligger bare i denne nettleseren på denne telefonen. Ingenting sendes noe sted.</p></div>'+
+   '<div class="card sec"><h3>Sikkerhetskopi</h3><p class="note" style="margin-top:4px"><span class="stat">'+n+'</span> '+(n===1?'dag':'dager')+' lagret. Last ned en kopi av og til, og hent den inn igjen på en ny telefon. Innhenting slår sammen dagene. Finnes samme dag begge steder, vinner kopien.</p>'+
+   '<div class="row" style="margin-top:14px"><button type="button" class="btn pri" data-act="export">Last ned sikkerhetskopi</button>'+
+   '<span class="file"><input type="file" id="imp" accept="application/json,.json"><label for="imp" class="btn">Hent inn sikkerhetskopi</label></span></div></div>'+
+   '<div class="card sec"><h3>Lenker</h3><p style="margin-top:4px"><a class="ilink" href="'+LOFT+'" target="_blank" rel="noopener">Løft og løp: treningsprogrammet<span class="sr"> (åpnes i ny fane)</span></a></p>'+
+   '<p><a class="ilink" href="'+BRAINWAVE+'" target="_blank" rel="noopener">Brainwave: coachen når du står fast<span class="sr"> (åpnes i ny fane)</span></a></p></div>'+
+   '<div class="card sec"><h3>Slik virker Kompass</h3><p class="note" style="margin-top:4px">Grønn dag: energi minst 70, søvn minst 60 og følelse minst 6. Planlagt økt, full dag og 3 × 30 min fokus.</p>'+
+   '<p class="note" style="margin-top:6px">Gul dag: alt imellom. Rolig økt (qi gong i stedet for styrke), halv dag og 2 × 25 min fokus.</p>'+
+   '<p class="note" style="margin-top:6px">Rød dag: energi under 50, søvn under 40 eller følelse 3 eller lavere. Vagus-flyt eller gåtur, bare ett anker, ingen fokusblokker og ingenting som teller.</p></div>'+
+   '</section>';
+}
+function doExport(){
+  saveNow();
+  var blob=new Blob([JSON.stringify({app:'kompass',exported:new Date().toISOString(),v:1,days:D.days},null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kompass-'+today()+'.json';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);live('Sikkerhetskopien er lastet ned');
+}
+function doImport(file){
+  var r=new FileReader();
+  r.onload=function(){
+    try{var o=JSON.parse(r.result),days=o&&o.days;if(!days||typeof days!=='object')throw 0;var n=0;
+      for(var k in days){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&days[k]&&typeof days[k]==='object'){D.days[k]=days[k];n++;}}
+      saveNow();render();live('Hentet inn '+n+' '+(n===1?'dag':'dager'));}
+    catch(e){live('Fila kunne ikke leses. Velg en sikkerhetskopi fra Kompass.');}
+  };
+  r.onerror=function(){live('Fila kunne ikke leses.');};
+  r.readAsText(file);
+}
+
+/* ---------- Visning ---------- */
+/* Hold fokus på samme kontroll etter at visningen tegnes på nytt (WCAG 2.4.3) */
+function focusKey(el){
+  if(!el||el===document.body||!el.getAttribute)return null;
+  if(el.id)return '#'+el.id;
+  var a=el.getAttribute('data-act');if(!a)return null;
+  var sel='[data-act="'+a+'"]',v=el.getAttribute('data-v');if(v!==null)sel+='[data-v="'+v+'"]';
+  return sel;
+}
+function render(){
+  var m=$('#main'),v=S.view,fk=m.contains(document.activeElement)?focusKey(document.activeElement):null,block=!!D.fb&&v==='dag';
+  document.body.classList.toggle('running',block);
+  $('#meta').textContent=metaLine();
+  var bs=document.querySelectorAll('nav.bar button');
+  for(var i=0;i<bs.length;i++){if(bs[i].getAttribute('data-v')===v)bs[i].setAttribute('aria-current','page');else bs[i].removeAttribute('aria-current');}
+  m.innerHTML=block?viewBlock():v==='data'?viewData():viewDag();
+  if(fk){try{var t=m.querySelector(fk);if(t)t.focus({preventScroll:true});}catch(e){}}
+}
+
+/* ---------- Hendelser ---------- */
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest&&ev.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(a==='view'){S.view=el.getAttribute('data-v');S.dgEdit=false;render();focusH(S.view==='data'?'#h-data':D.fb?'#h-fb':'#h-d');return;}
+  if(a==='export'){doExport();return;}
+  dagAct(a,el);
+});
+document.addEventListener('input',function(ev){var el=ev.target;if(el.getAttribute&&el.getAttribute('data-dag'))dagInput(el);});
+document.addEventListener('change',function(ev){
+  var el=ev.target;
+  if(el.getAttribute&&el.getAttribute('data-dag')){dagChange(el);return;}
+  if(el.getAttribute&&el.getAttribute('data-rt')){var d=dayRec(),k=el.getAttribute('data-rt');d.rt[k]=el.checked;saveNow();render();
+    var x=RT.filter(function(r){return r[0]===k;})[0];live(x[1]+(el.checked?': krysset av':': ikke krysset av'));return;}
+  if(el.id==='imp'&&el.files&&el.files[0]){doImport(el.files[0]);el.value='';}
+});
+window.addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveNow();else{if(D.fb){keepAwake();fbTick();}render();}});
+
+/* Ny dag ved midnatt: tegn på nytt så dagen starter med morgensjekken. */
+var shown=today();
+setInterval(function(){if(today()!==shown){shown=today();S.dgEdit=false;if(!D.fb)render();}},60000);
+
+if(D.fb){fbRun();fbTick();}
+render();
+
+/* Installerbar app: service workeren gjør at appen åpner uten nett. Be også om at nettleseren ikke rydder bort dataene. */
+if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+})();
+</script>
+</body>
+</html>
